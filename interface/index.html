@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Morpion IA — ISPM Madagascar</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+/* ── RESET ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── VARIABLES ── */
+:root {
+  --bg: #060a10;
+  --surface: #0d1520;
+  --surface2: #121e2e;
+  --surface3: #192844;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.12);
+  --border3: rgba(255,255,255,0.2);
+  --x: #5ef0b0;
+  --x-dim: rgba(94,240,176,0.07);
+  --x-b: rgba(94,240,176,0.2);
+  --x-glow: rgba(94,240,176,0.15);
+  --o: #f06070;
+  --o-dim: rgba(240,96,112,0.07);
+  --o-b: rgba(240,96,112,0.2);
+  --o-glow: rgba(240,96,112,0.15);
+  --draw: #f0c040;
+  --draw-dim: rgba(240,192,64,0.07);
+  --text: #e8f0f8;
+  --mid: #6a82a0;
+  --dim: #1e2f44;
+  --mono: 'Space Mono', monospace;
+  --sans: 'Space Grotesk', sans-serif;
+}
+
+/* ── BASE ── */
+html, body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.012) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.012) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 70% at 75% 50%, rgba(94,240,176,0.04) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── LAYOUT ── */
+.layout {
+  display: grid;
+  grid-template-columns: 380px 1px 1fr;
+  height: 100vh;
+  width: 100vw;
+  position: relative;
+  z-index: 1;
+}
+
+.divider { background: var(--border); }
+
+/* ── LEFT PANEL ── */
+.left {
+  display: flex;
+  flex-direction: column;
+  padding: 40px 36px;
+  gap: 28px;
+  overflow-y: auto;
+  background: linear-gradient(180deg, rgba(13,21,32,0.6) 0%, rgba(6,10,16,0.8) 100%);
+}
+
+/* ── BRAND ── */
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.25em;
+  color: var(--mid);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.eyebrow::before {
+  content: '';
+  width: 20px;
+  height: 1px;
+  background: var(--x);
+  opacity: 0.5;
+  flex-shrink: 0;
+}
+
+h1 {
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  line-height: 0.88;
+  color: var(--text);
+}
+h1 em { font-style: normal; color: var(--x); }
+h1 .sub {
+  display: block;
+  font-size: 1rem;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  color: var(--mid);
+  margin-top: 10px;
+}
+
+/* ── SECTION LABEL ── */
+.slbl {
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  color: var(--dim);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+
+/* ── MODE BUTTONS ── */
+.modes { display: flex; flex-direction: column; gap: 5px; }
+
+.mode-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--mid);
+  transition: all 0.15s;
+  text-align: left;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  font-family: var(--sans);
+}
+.mode-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--x-dim);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.mode-btn:hover::before { opacity: 1; }
+.mode-btn.active { border-color: var(--x-b); background: var(--x-dim); }
+.mode-btn.active .m-ico {
+  background: rgba(94,240,176,0.12);
+  border-color: var(--x-b);
+  color: var(--x);
+}
+
+.m-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: all .15s;
+  color: var(--mid);
+  flex-shrink: 0;
+}
+.m-name { font-size: 12.5px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+.m-desc { font-size: 10.5px; color: var(--mid); margin-top: 2px; font-weight: 400; }
+
+/* ── SCORES ── */
+.scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+.sc {
+  border-radius: 10px;
+  padding: 14px 10px;
+  border: 1px solid var(--border);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+}
+.sc.x { border-color: var(--x-b); background: var(--x-dim); }
+.sc.o { border-color: var(--o-b); background: var(--o-dim); }
+.sc.d { border-color: rgba(240,192,64,0.2); background: var(--draw-dim); }
+
+.sc-lbl {
+  font-family: var(--mono);
+  font-size: 7.5px;
+  letter-spacing: 0.2em;
+  display: block;
+  margin-bottom: 6px;
+  color: var(--mid);
+}
+.sc.x .sc-lbl { color: rgba(94,240,176,0.6); }
+.sc.o .sc-lbl { color: rgba(240,96,112,0.6); }
+.sc.d .sc-lbl { color: rgba(240,192,64,0.6); }
+
+.sc-val { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.04em; }
+.sc.x .sc-val { color: var(--x); }
+.sc.o .sc-val { color: var(--o); }
+.sc.d .sc-val { color: var(--draw); }
+
+/* ── BUTTONS ── */
+.btns { display: flex; gap: 8px; }
+
+.btn {
+  flex: 1;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  color: var(--mid);
+  transition: all 0.14s;
+  letter-spacing: 0.01em;
+}
+.btn-a {
+  background: linear-gradient(135deg, rgba(94,240,176,0.15), rgba(94,240,176,0.08));
+  border-color: var(--x-b);
+  color: var(--x);
+}
+.btn:hover { color: var(--text); border-color: var(--border3); background: var(--surface3); }
+.btn-a:hover { border-color: var(--x); background: rgba(94,240,176,0.2); }
+
+/* ── RIGHT PANEL ── */
+.right {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(32px,5vh,56px) clamp(32px,5vw,72px);
+  justify-content: space-between;
+  overflow: hidden;
+  position: relative;
+}
+
+.right::before {
+  content: '';
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(94,240,176,0.06) 0%, transparent 70%);
+  pointer-events: none;
+  transition: all 0.5s;
+}
+.right.o-turn::before {
+  background: radial-gradient(circle, rgba(240,96,112,0.06) 0%, transparent 70%);
+}
+
+/* ── STATUS ── */
+.status { display: flex; align-items: center; gap: 12px; height: 40px; }
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--x);
+  flex-shrink: 0;
+  transition: background .25s;
+  box-shadow: 0 0 0 3px rgba(94,240,176,0.15);
+}
+.dot.o  { background: var(--o);    box-shadow: 0 0 0 3px rgba(240,96,112,0.15); }
+.dot.d  { background: var(--draw); box-shadow: 0 0 0 3px rgba(240,192,64,0.15); }
+.dot.think {
+  background: var(--dim);
+  box-shadow: none;
+  animation: pulse .8s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.3; transform: scale(0.7); }
+}
+
+.s-txt { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; color: var(--mid); }
+.s-txt b  { font-weight: 700; color: var(--text); }
+.s-txt.wx b { color: var(--x); }
+.s-txt.wo b { color: var(--o); }
+.s-txt.wd b { color: var(--draw); }
+
+/* ── TURN TAG ── */
+.turn-tag {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--border2);
+  color: var(--mid);
+  transition: all 0.25s;
+}
+.turn-tag.x-tag { border-color: var(--x-b); color: var(--x); background: var(--x-dim); }
+.turn-tag.o-tag { border-color: var(--o-b); color: var(--o); background: var(--o-dim); }
+
+/* ── BOARD ── */
+.board-wrap { flex: 1; display: flex; justify-content: center; align-items: center; }
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 140px);
+  grid-template-rows: repeat(3, 140px);
+  gap: 8px;
+}
+
+.cell {
+  width: 140px;
+  height: 140px;
+  background: var(--surface);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.12s, border-color 0.12s, transform 0.1s;
+  overflow: hidden;
+}
+.cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.2s;
+  border-radius: inherit;
+}
+.cell:hover:not(.taken):not(.off)::after { opacity: 1; background: rgba(255,255,255,0.03); }
+.cell:hover:not(.taken):not(.off) { border-color: var(--border2); transform: scale(1.02); }
+.cell:active:not(.taken):not(.off) { transform: scale(0.97); }
+
+.cell.x { background: var(--x-dim); border-color: var(--x-b); }
+.cell.o { background: var(--o-dim); border-color: var(--o-b); }
+.cell.off { opacity: 0.25; cursor: default; pointer-events: none; }
+
+.cell.win-x {
+  background: rgba(94,240,176,0.12);
+  border-color: var(--x);
+  animation: winPop 0.4s cubic-bezier(.34,1.56,.64,1);
+}
+.cell.win-o {
+  background: rgba(240,96,112,0.12);
+  border-color: var(--o);
+  animation: winPop 0.4s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes winPop {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+.mark {
+  font-family: var(--mono);
+  font-size: 3.2rem;
+  font-weight: 700;
+  line-height: 1;
+  transform: scale(0) rotate(-15deg);
+  transition: transform .22s cubic-bezier(.34,1.56,.64,1);
+  user-select: none;
+  letter-spacing: -0.05em;
+}
+.cell.x .mark { color: var(--x); transform: scale(1) rotate(0deg); }
+.cell.o .mark { color: var(--o); transform: scale(1) rotate(0deg); }
+
+.cell.ai-play .mark {
+  animation: aiDrop .4s ease-out;
+}
+@keyframes aiDrop {
+  from { opacity: 0; transform: scale(0.5) rotate(10deg); }
+  to   { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+/* ── ERROR BAR ── */
+.err-bar {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--o);
+  opacity: 0;
+  transition: opacity .18s;
+  background: transparent;
+  border: 1px solid transparent;
+  gap: 8px;
+}
+.err-bar.show { opacity: 1; background: var(--o-dim); border-color: var(--o-b); }
+.err-bar::before {
+  content: '!';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--o);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  flex-shrink: 0;
+}
+
+/* ── FOOTER LEFT ── */
+.footer-info {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  color: var(--dim);
+  letter-spacing: 0.08em;
+  line-height: 1.8;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.footer-info code {
+  color: var(--mid);
+  background: var(--surface2);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 8px;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1px 1fr;
+    height: auto;
+    min-height: 100vh;
+  }
+  html, body { overflow: auto; }
+  .left { padding: 24px 20px; gap: 20px; }
+  .divider { height: 1px; width: 100%; }
+  .right { padding: 24px 20px; }
+  .board {
+    grid-template-columns: repeat(3, 100px);
+    grid-template-rows: repeat(3, 100px);
+  }
+  .cell { width: 100px; height: 100px; }
+  .mark { font-size: 2.4rem; }
+  h1 { font-size: 2.2rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- LEFT -->
+  <div class="left">
+    <div>
+      <div class="eyebrow">ISPM Madagascar — ML Hackathon S1</div>
+      <h1>Morpion<em>IA</em><span class="sub">moteur Minimax + modèles ML</span></h1>
+    </div>
+
+    <div>
+      <div class="slbl">Mode de jeu</div>
+      <div class="modes">
+        <button class="mode-btn active" data-mode="pvp" onclick="setMode('pvp', this)">
+          <div class="m-ico">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <div>
+            <div class="m-name">Humain vs Humain</div>
+            <div class="m-desc">Deux joueurs sur le même écran</div>
+          </div>
+        </button>
+        <button class="mode-btn" data-mode="ml" onclick="setMode('ml', this)">
+          <div class="m-ico">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="4" width="16" height="16" rx="2"/>
+              <path d="M9 9h.01"/><path d="M15 9h.01"/><path d="M9 15h6"/>
+            </svg>
+          </div>
+          <div>
+            <div class="m-name">IA — Modèle ML</div>
+            <div class="m-desc">Prédictions x_wins / is_draw</div>
+          </div>
+        </button>
+        <button class="mode-btn" data-mode="hybrid" onclick="setMode('hybrid', this)">
+          <div class="m-ico">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+          </div>
+          <div>
+            <div class="m-name">IA — Hybride</div>
+            <div class="m-desc">Minimax profondeur 3 + ML feuilles</div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <div class="slbl">Scores</div>
+      <div class="scores">
+        <div class="sc x"><span class="sc-lbl">X</span><span class="sc-val" id="sx">0</span></div>
+        <div class="sc d"><span class="sc-lbl">NUL</span><span class="sc-val" id="sn">0</span></div>
+        <div class="sc o"><span class="sc-lbl">O</span><span class="sc-val" id="so">0</span></div>
+      </div>
+    </div>
+
+    <div class="btns">
+      <button class="btn btn-a" onclick="rejouer()">↺ Rejouer</button>
+      <button class="btn" onclick="reinitialiser()">Réinitialiser</button>
+    </div>
+
+    <div class="footer-info">
+      Lancement : <code>cd interface && python app.py</code><br>
+      Puis ouvrir <code>index.html</code> dans le navigateur.
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- RIGHT -->
+  <div class="right" id="rightPanel">
+
+    <div class="status" id="statusBar">
+      <div class="dot" id="dot"></div>
+      <span class="s-txt" id="statusText">Tour de <b>X</b></span>
+      <span class="turn-tag x-tag" id="turnTag">JOUEUR X</span>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+    </div>
+
+    <div class="err-bar" id="errBar">
+      Serveur Flask indisponible — lancez : python interface/app.py
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+const API = 'http://localhost:8000';
+let board = Array(9).fill(0);
+let currentPlayer = 1;
+let mode = 'pvp';
+let gameOver = false;
+let aiThinking = false;
+let scores = { x: 0, n: 0, o: 0 };
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+function initBoard() {
+  const el = document.getElementById('board');
+  el.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.innerHTML = '<span class="mark"></span>';
+    cell.onclick = () => jouer(i);
+    el.appendChild(cell);
+  }
+}
+
+function render() {
+  const cells = document.querySelectorAll('.cell');
+  const dot = document.getElementById('dot');
+  const txt = document.getElementById('statusText');
+  const tag = document.getElementById('turnTag');
+  const right = document.getElementById('rightPanel');
+
+  cells.forEach((c, i) => {
+    const mark = c.querySelector('.mark');
+    mark.textContent = board[i] === 1 ? 'X' : board[i] === -1 ? 'O' : '';
+    c.className = 'cell';
+    c.querySelector('.mark').className = 'mark';
+    if (board[i] === 1) c.classList.add('x', 'taken');
+    if (board[i] === -1) c.classList.add('o', 'taken');
+  });
+
+  const win = checkWin();
+  if (win) {
+    win.line.forEach(i => cells[i].classList.add(win.player === 1 ? 'win-x' : 'win-o'));
+    gameOver = true;
+    if (win.player === 1) {
+      scores.x++;
+      txt.className = 's-txt wx';
+      txt.innerHTML = '<b>X gagne !</b>';
+      dot.className = 'dot';
+      tag.className = 'turn-tag x-tag';
+      tag.textContent = 'VICTOIRE X';
+    } else {
+      scores.o++;
+      txt.className = 's-txt wo';
+      txt.innerHTML = '<b>O gagne !</b>';
+      dot.className = 'dot o';
+      tag.className = 'turn-tag o-tag';
+      tag.textContent = 'VICTOIRE O';
+    }
+    // Dim non-winning cells
+    cells.forEach((c, i) => {
+      if (!win.line.includes(i)) c.classList.add('off');
+    });
+    updateScores();
+  } else if (!board.includes(0)) {
+    gameOver = true;
+    scores.n++;
+    txt.className = 's-txt wd';
+    txt.innerHTML = '<b>Match nul !</b>';
+    dot.className = 'dot d';
+    tag.className = 'turn-tag';
+    tag.textContent = 'ÉGALITÉ';
+    updateScores();
+  } else {
+    if (currentPlayer === 1) {
+      txt.className = 's-txt';
+      txt.innerHTML = 'Tour de <b>X</b>';
+      dot.className = 'dot';
+      tag.className = 'turn-tag x-tag';
+      tag.textContent = 'JOUEUR X';
+      right.classList.remove('o-turn');
+    } else {
+      txt.className = 's-txt';
+      txt.innerHTML = 'Tour de <b>O</b>';
+      dot.className = 'dot o';
+      tag.className = 'turn-tag o-tag';
+      tag.textContent = mode === 'pvp' ? 'JOUEUR O' : 'IA';
+      right.classList.add('o-turn');
+    }
+  }
+}
+
+function checkWin() {
+  for (const l of LINES) {
+    const s = l.reduce((a, i) => a + board[i], 0);
+    if (s === 3) return { player: 1, line: l };
+    if (s === -3) return { player: -1, line: l };
+  }
+  return null;
+}
+
+function updateScores() {
+  document.getElementById('sx').textContent = scores.x;
+  document.getElementById('sn').textContent = scores.n;
+  document.getElementById('so').textContent = scores.o;
+}
+
+async function jouer(idx) {
+  if (gameOver || board[idx] !== 0 || aiThinking) return;
+  board[idx] = currentPlayer;
+  currentPlayer *= -1;
+  render();
+  if (!gameOver && mode !== 'pvp' && currentPlayer === 1) {
+  await coupIA();
+}
+}
+
+async function coupIA() {
+  aiThinking = true;
+  const dot = document.getElementById('dot');
+  const txt = document.getElementById('statusText');
+  const tag = document.getElementById('turnTag');
+  dot.className = 'dot think';
+  txt.className = 's-txt';
+  txt.innerHTML = 'IA réfléchit<b>...</b>';
+  tag.className = 'turn-tag o-tag';
+  tag.textContent = 'CALCUL';
+  hideError();
+
+  try {
+    const res = await fetch(API + '/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ board, mode })
+    });
+    const data = await res.json();
+    await new Promise(r => setTimeout(r, 500));
+    board[data.best_move] = 1;
+    currentPlayer = -1;
+    const cells = document.querySelectorAll('.cell');
+    cells[data.best_move].classList.add('ai-play');
+    render();
+  } catch (e) {
+    showError();
+    currentPlayer = 1;
+    render();
+  }
+  aiThinking = false;
+}
+
+function setMode(m, btn) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  rejouer();
+}
+
+async function rejouer() {
+  board = Array(9).fill(0);
+  currentPlayer = 1;
+  gameOver = false;
+  aiThinking = false;
+  document.getElementById('rightPanel').classList.remove('o-turn');
+  hideError();
+  render();
+
+  if (mode !== 'pvp') {
+    await coupIA();
+  }
+}
+
+function reinitialiser() {
+  scores = { x: 0, n: 0, o: 0 };
+  updateScores();
+  rejouer();
+}
+
+function showError() { document.getElementById('errBar').classList.add('show'); }
+function hideError() { document.getElementById('errBar').classList.remove('show'); }
+
+initBoard();
+render();
+</script>
+
+</body>
+</html>

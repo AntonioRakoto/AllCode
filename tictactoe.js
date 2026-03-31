@@ -217,9 +217,9 @@ class TicTacToe {
                 turnText = `Tour de l'IA ${this.currentPlayer}`;
             }
             
-            // if (this.waitingForAI) {
-            //     turnText += '';
-            // }
+            if (this.waitingForAI) {
+                turnText += ' - IA réfléchit...';
+            }
             
             this.playerTurnElement.textContent = turnText;
         }

@@ -1,17 +1,18 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tic Tac Toe</title>
-    <link rel="stylesheet" href=".\tictactoe.css">
-    <link rel="icon" type="image/png" href=".\tic-tac-toe.png">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic Tac Toe</title>
+  <link rel="icon" type="image/png" href=".\tic-tac-toe.png">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="tictactoe.css">
 </head>
 <body>
-    <div class="container">
-        <h1>Tic Tac Toe</h1>
-        <div class="game-mode">
+  <div class="container">
+    <h1>Tic Tac Toe</h1>
+
+    <div class="game-mode">
         <label for="modeSelect">Mode de jeu :</label>
             <select id="modeSelect">
                 <option value="pvp">Joueur 1 vs Joueur 2</option>
@@ -19,43 +20,48 @@
                 <option value="eve">IA vs IA</option>
             </select>
         </div>
-        
-        <div class="game-info">
-            <div class="player-turn" id="playerTurn">Tour du Joueur X</div>
-            <button class="reset-btn" id="resetBtn">Nouvelle Partie</button>
-        </div>
 
-        <div class="game-board" id="gameBoard">
-            <div class="cell" data-index="0"></div>
-            <div class="cell" data-index="1"></div>
-            <div class="cell" data-index="2"></div>
-            <div class="cell" data-index="3"></div>
-            <div class="cell" data-index="4"></div>
-            <div class="cell" data-index="5"></div>
-            <div class="cell" data-index="6"></div>
-            <div class="cell" data-index="7"></div>
-            <div class="cell" data-index="8"></div>
-        </div>
-
-        <div class="score-board">
-            <div class="score">
-                <h3>Joueur X</h3>
-                <p id="scoreX">0</p>
-            </div>
-            <div class="score">
-                <h3>Joueur O</h3>
-                <p id="scoreO">0</p>
-            </div>
-        </div>
+    <div class="game-info">
+      <div class="player-turn" id="playerTurn">Tour du Joueur X</div>
+      <button class="reset-btn" id="resetBtn">Rejouer</button>
     </div>
 
-    <div class="modal" id="winModal">
-        <div class="modal-content">
-            <h2 id="modalMessage"></h2>
-            <button class="modal-btn" id="modalBtn">Nouvelle Partie</button>
-        </div>
+    <div class="game-board" id="gameBoard">
+      <div class="cell" data-index="0"></div>
+      <div class="cell" data-index="1"></div>
+      <div class="cell" data-index="2"></div>
+      <div class="cell" data-index="3"></div>
+      <div class="cell" data-index="4"></div>
+      <div class="cell" data-index="5"></div>
+      <div class="cell" data-index="6"></div>
+      <div class="cell" data-index="7"></div>
+      <div class="cell" data-index="8"></div>
     </div>
 
-    <script src=".\tictactoe.js"></script>
+    <div class="score-board">
+      <div class="score">
+        <h3>Joueur X</h3>
+        <p id="scoreX">0</p>
+      </div>
+      <div class="score">
+        <h3>Matchs nuls</h3>
+        <p id="scoreDraw">0</p>
+      </div>
+      <div class="score">
+        <h3>Joueur O</h3>
+        <p id="scoreO">0</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="winModal">
+    <div class="modal-content">
+      <h2 id="modalMessage"></h2>
+      <p id="modalSub"></p>
+      <button class="modal-btn" id="modalBtn">Nouvelle partie</button>
+    </div>
+  </div>
+
+  <script src="tictactoe.js"></script>
 </body>
 </html>

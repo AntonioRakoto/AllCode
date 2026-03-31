@@ -1,0 +1,56 @@
+version: "3.9"
+
+services:
+
+  # Service Flask — API + Interface
+  app:
+    build: .
+    container_name: morpion_app
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./ressources:/app/ressources   # modèles et CSV persistants
+      - ./interface:/app/interface
+    environment:
+      - FLASK_ENV=development
+    restart: unless-stopped
+
+  # Service Jupyter — pour le notebook
+  jupyter:
+    build: .
+    container_name: morpion_jupyter
+    ports:
+      - "8888:8888"
+    volumes:
+      - .:/app                          # tout le projet accessible
+    command: >
+      jupyter notebook
+      --ip=0.0.0.0
+      --port=8888
+      --no-browser
+      --allow-root
+      --NotebookApp.token=''
+      --NotebookApp.password=''
+    restart: unless-stopped
+```
+
+---
+
+### `.dockerignore`
+```
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+env/
+.venv/
+.git/
+.gitignore
+.DS_Store
+*.log
+.vscode/
+.idea/
+```
+
+---
+
